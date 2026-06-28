@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll Video Builder | App Premium</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        dark: { 900: '#050505', 800: '#111111', 700: '#1a1a1a' },
+                        brand: { glow: '#8b5cf6', accent: '#06b6d4' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #050505; color: #ffffff; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        ::-webkit-scrollbar { height: 8px; width: 8px; }
+        ::-webkit-scrollbar-track { background: #111111; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
+        .escondido { display: none !important; }
+    </style>
+</head>
+<body class="antialiased font-sans flex flex-col h-screen">
+
+    <nav class="glass border-b border-white/10 px-4 md:px-6 py-4 flex flex-col md:flex-row items-center justify-between shrink-0 gap-4 md:gap-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center shadow-[0_0_15px_rgba(139,92,246,0.5)]">
+                <i class="ph ph-film-strip text-white text-xl"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight">ScrollVideo Pro</span>
+        </div>
+        
+        <div class="flex items-center w-full md:w-auto gap-2 md:gap-3">
+            <span class="text-xs text-gray-400 hidden lg:inline mr-2" id="status-text">Aguardando vídeo...</span>
+            <button id="btn-preview" disabled class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-white/10 text-white font-medium text-sm opacity-50 cursor-not-allowed hover:bg-white/20 transition-all">
+                <i class="ph ph-play"></i> <span class="hidden sm:inline">Testar (Nova Aba)</span>
+            </button>
+            <button id="btn-view-code" disabled class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-white/10 text-white font-medium text-sm opacity-50 cursor-not-allowed hover:bg-white/20 transition-all">
+                <i class="ph ph-code"></i> <span class="hidden sm:inline">Ver Código</span>
+            </button>
+            <button id="btn-generate" disabled class="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2 rounded-lg bg-brand-glow text-white font-medium text-sm opacity-50 cursor-not-allowed transition-all hover:shadow-[0_0_15px_rgba(139,92,246,0.5)]">
+                <i class="ph ph-download-simple"></i> Baixar HTML
+            </button>
+        </div>
+    </nav>
+
+    <main class="flex-1 flex flex-col relative overflow-y-auto p-4 md:p-6 gap-6">
+        
+        <!-- Tela de Upload Inicial -->
+        <div id="upload-screen" class="flex-1 glass rounded-2xl border border-white/10 flex flex-col items-center justify-center border-dashed border-2 hover:border-brand-glow/50 transition-colors cursor-pointer relative min-h-[400px]">
+            <input type="file" id="video-input-initial" accept="video/mp4,video/webm,video/ogg" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+            <div class="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 ring-4 ring-white/5">
+                <i class="ph ph-upload-simple text-4xl text-gray-400"></i>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">Envie o Primeiro Vídeo</h2>
+            <p class="text-gray-400 text-sm max-w-md text-center px-4">
+                Comece seu projeto adicionando um vídeo. Você poderá empilhar outros vídeos depois.
+            </p>
+        </div>
+
+        <!-- Tela da Área de Trabalho -->
+        <div id="workspace-screen" class="escondido flex-1 flex flex-col gap-6 w-full max-w-7xl mx-auto">
+            
+            <div class="flex justify-between items-center border-b border-white/10 pb-4">
+                <div>
+                    <h2 class="text-xl font-bold">Timeline de Projetos</h2>
+                    <p class="text-sm text-gray-400">Gerencie a sequência de vídeos do seu site.</p>
+                </div>
+                <button id="btn-add-more" class="px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm hover:bg-white/10 transition-colors flex items-center gap-2 relative">
+                    <input type="file" id="video-input-more" accept="video/mp4,video/webm,video/ogg" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <i class="ph ph-plus-circle text-brand-accent"></i> Adicionar Outro Vídeo
+                </button>
+            </div>
+
+            <!-- Lista onde os vídeos adicionados vão aparecer -->
+            <div id="videos-container" class="flex flex-col gap-6"></div>
+
+            <!-- Editor do Site -->
+            <div class="mt-8 pt-8 border-t border-white/10">
+                <h3 class="text-lg font-bold mb-1 flex items-center gap-2"><i class="ph ph-magic-wand text-brand-glow"></i> Editor do Site (Simulador)</h3>
+                <p class="text-sm text-gray-400 mb-6">Personalize textos e imagens do simulador gigante (Testar na Nova Aba).</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="glass p-4 rounded-xl flex flex-col gap-3">
+                        <h4 class="text-sm font-semibold text-brand-accent">Início do Site</h4>
+                        <input type="text" id="input-hero-title" value="O Futuro Chegou." class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none focus:border-brand-glow">
+                        <input type="text" id="input-hero-subtitle" value="Role para descobrir a inovação da tecnologia animada." class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none focus:border-brand-glow">
+                    </div>
+                    
+                    <div class="glass p-4 rounded-xl flex flex-col gap-3">
+                        <h4 class="text-sm font-semibold text-brand-accent">Meio do Site</h4>
+                        <input type="text" id="input-mid-title" value="Design Impecável." class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none focus:border-brand-glow">
+                        <textarea id="input-mid-text" class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none focus:border-brand-glow h-10 resize-none">Cada detalhe foi pensado para máxima performance e conversão absoluta.</textarea>
+                    </div>
+
+                    <div class="glass p-4 rounded-xl flex flex-col gap-3">
+                        <h4 class="text-sm font-semibold text-brand-accent">Rodapé do Site</h4>
+                        <input type="text" id="input-cta-title" value="Pronto para mudar?" class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none focus:border-brand-glow">
+                        <div class="flex gap-2">
+                            <input type="text" id="input-cta-btn1" value="Comprar Agora" class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none w-full">
+                            <input type="text" id="input-cta-btn2" value="Saber Mais" class="bg-dark-900 border border-white/10 rounded-lg p-2 text-sm outline-none w-full">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Novo: Upload de Múltiplas Imagens -->
+                <div class="mt-4 glass p-4 rounded-xl border border-brand-glow/30 flex flex-col gap-4">
+                    <div class="flex justify-between items-start md:items-center flex-col md:flex-row gap-2">
+                        <div>
+                            <h4 class="text-sm font-semibold text-brand-glow flex items-center gap-2"><i class="ph ph-images"></i> Galeria de Imagens (Simulador)</h4>
+                            <p class="text-xs text-gray-400 mt-1">Adicione várias imagens para criar blocos ricos em detalhes pelo site.</p>
+                        </div>
+                        <div class="relative">
+                            <!-- Note o atributo 'multiple' agora -->
+                            <input type="file" id="input-mockup-img" accept="image/*" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                            <button class="px-4 py-2 bg-white/10 rounded hover:bg-white/20 text-sm whitespace-nowrap flex items-center gap-2"><i class="ph ph-plus"></i> Escolher Imagens</button>
+                        </div>
+                    </div>
+                    <div id="preview-images-container" class="flex gap-4 overflow-x-auto pb-2">
+                        <!-- Imagens aparecerão aqui -->
+                        <p class="text-xs text-gray-500 italic" id="text-mockup-img">Nenhuma imagem adicionada ainda.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Elementos Invisíveis para Processamento -->
+    <video id="hidden-video-player" class="escondido" muted playsinline></video>
+    <canvas id="hidden-canvas" class="escondido"></canvas>
+
+    <!-- Modal de Loading -->
+    <div id="loading-overlay" class="escondido fixed inset-0 bg-black/90 backdrop-blur-sm z-[100] flex flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-white/10 border-t-brand-glow rounded-full animate-spin mb-4"></div>
+        <h3 id="loading-title" class="text-2xl font-bold mb-2">Processando Vídeo...</h3>
+        <p id="loading-desc" class="text-gray-400 text-sm max-w-sm text-center">Aguarde a extração dos frames.</p>
+        <div class="w-64 h-2 bg-white/10 rounded-full overflow-hidden mt-6">
+            <div id="loading-bar" class="h-full bg-brand-glow w-0 transition-all duration-300"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Código -->
+    <div id="modal-codigo" class="escondido fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-dark-900 w-full max-w-4xl h-[80vh] rounded-2xl border border-white/10 flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/10 bg-dark-800 flex justify-between items-center">
+                <h3 class="font-bold">Código HTML Puro</h3>
+                <button id="btn-fechar-codigo" class="text-gray-400 hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="flex-1 p-4 flex flex-col">
+                <textarea id="texto-codigo" class="flex-1 bg-[#0a0a0a] text-[#4ade80] p-4 font-mono text-sm rounded-lg border border-white/5 resize-none focus:outline-none" readonly></textarea>
+            </div>
+            <div class="px-6 py-4 bg-dark-800 flex justify-end">
+                <button id="btn-copiar-codigo" class="px-5 py-2 bg-white/10 rounded-lg text-sm hover:bg-white/20 w-full md:w-auto">Copiar Código</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === 1. ESTADOS DO SISTEMA ===
+        let animationsList = [];
+        let editingIndex = -1;
+        let mockupImagesList = []; // AGORA É UMA LISTA PARA VÁRIAS IMAGENS
+
+        const ui = {
+            uploadScreen: document.getElementById('upload-screen'),
+            workspaceScreen: document.getElementById('workspace-screen'),
+            videosContainer: document.getElementById('videos-container'),
+            videoInitial: document.getElementById('video-input-initial'),
+            videoMore: document.getElementById('video-input-more'),
+            hiddenVideo: document.getElementById('hidden-video-player'),
+            hiddenCanvas: document.getElementById('hidden-canvas'),
+            ctx: document.getElementById('hidden-canvas').getContext('2d'),
+            loadingOverlay: document.getElementById('loading-overlay'),
+            loadingBar: document.getElementById('loading-bar'),
+            loadingDesc: document.getElementById('loading-desc'),
+            loadingTitle: document.getElementById('loading-title')
+        };
+
+        // Botoes topo
+        const btnPreview = document.getElementById('btn-preview');
+        const btnViewCode = document.getElementById('btn-view-code');
+        const btnGenerate = document.getElementById('btn-generate');
+        const statusText = document.getElementById('status-text');
+
+        // Botoes e Imagens Mockup
+        const previewImagesContainer = document.getElementById('preview-images-container');
+        const textMockupImg = document.getElementById('text-mockup-img');
+
+        document.getElementById('input-mockup-img').addEventListener('change', function(e) {
+            const files = e.target.files;
+            if(!files || files.length === 0) return;
+            
+            // Esconde o texto de "nenhuma imagem"
+            textMockupImg.classList.add('escondido');
+            
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const base64 = ev.target.result;
+                    mockupImagesList.push(base64); // Salva na lista
+                    
+                    // Mostra miniatura
+                    const imgEl = document.createElement('img');
+                    imgEl.src = base64;
+                    imgEl.className = "h-16 w-24 object-cover rounded border border-white/20 shrink-0 shadow-lg";
+                    previewImagesContainer.appendChild(imgEl);
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+
+        // === 2. EVENTOS DE ENVIO DE VÍDEO ===
+        ui.videoInitial.addEventListener('change', (e) => processarVideo(e.target.files[0]));
+        ui.videoMore.addEventListener('change', (e) => processarVideo(e.target.files[0]));
+
+        async function processarVideo(file) {
+            if (!file) return;
+            if(animationsList.length === 0) {
+                ui.uploadScreen.classList.add('escondido');
+                ui.workspaceScreen.classList.remove('escondido');
+            }
+
+            const videoURL = URL.createObjectURL(file);
+            const novoIndex = animationsList.length;
+            
+            animationsList.push({
+                id: Date.now(),
+                url: videoURL,
+                framesConfig: 60,
+                position: animationsList.length === 0 ? 'top' : 'middle', // O primeiro vira top padrão
+                framesExtraidos: []
+            });
+
+            await extrairFrames(novoIndex);
+        }
+
+        async function extrairFrames(index) {
+            const anim = animationsList[index];
+            ui.hiddenVideo.src = anim.url;
+            
+            mostrarLoading(`Fatiando Vídeo ${index + 1}...`);
+            await new Promise(resolve => ui.hiddenVideo.addEventListener('loadeddata', resolve, {once: true}));
+            
+            ui.hiddenCanvas.width = ui.hiddenVideo.videoWidth;
+            ui.hiddenCanvas.height = ui.hiddenVideo.videoHeight;
+            anim.framesExtraidos = [];
+            
+            const duration = ui.hiddenVideo.duration;
+            const interval = duration / anim.framesConfig;
+
+            for (let i = 0; i < anim.framesConfig; i++) {
+                ui.hiddenVideo.currentTime = interval * i;
+                await new Promise(resolve => ui.hiddenVideo.addEventListener('seeked', resolve, { once: true }));
+                ui.ctx.drawImage(ui.hiddenVideo, 0, 0, ui.hiddenCanvas.width, ui.hiddenCanvas.height);
+                anim.framesExtraidos.push(ui.hiddenCanvas.toDataURL('image/jpeg', 0.6));
+                
+                let pct = ((i + 1) / anim.framesConfig) * 100;
+                atualizarLoading(pct, `${i + 1} de ${anim.framesConfig} extraídos.`);
+            }
+
+            esconderLoading();
+            renderizarUI();
+            ativarBotoes();
+        }
+
+        function renderizarUI() {
+            ui.videosContainer.innerHTML = '';
+            
+            animationsList.forEach((anim, index) => {
+                const card = document.createElement('div');
+                card.className = "glass p-4 rounded-xl border border-white/10 flex flex-col gap-4 relative";
+                const thumb = anim.framesExtraidos[0] || '';
+
+                card.innerHTML = `
+                    <button onclick="excluirAnimacao(${index})" class="absolute top-4 right-4 text-gray-500 hover:text-red-400" title="Excluir"><i class="ph ph-trash text-xl"></i></button>
+                    <div class="flex flex-col md:flex-row items-start md:items-center gap-4">
+                        <img src="${thumb}" class="w-full md:w-32 h-20 object-cover rounded-lg bg-black border border-white/10 shrink-0">
+                        
+                        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="flex flex-col gap-1">
+                                <label class="text-xs text-gray-400">Posição no Site:</label>
+                                <select onchange="mudarPosicao(${index}, this.value)" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-white outline-none w-full max-w-[200px]">
+                                    <option value="top" ${anim.position === 'top' ? 'selected' : ''}>No Topo (Hero)</option>
+                                    <option value="middle" ${anim.position === 'middle' ? 'selected' : ''}>No Meio do Site</option>
+                                    <option value="bottom" ${anim.position === 'bottom' ? 'selected' : ''}>No Fim do Site</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label class="text-xs text-gray-400">Total de Frames:</label>
+                                <div class="flex gap-2">
+                                    <input type="number" id="frame-input-${index}" value="${anim.framesConfig}" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-center w-20">
+                                    <button onclick="refazerAnimacao(${index})" class="bg-white/10 hover:bg-white/20 px-3 py-1 rounded text-xs transition-colors">Refazer</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full overflow-x-auto flex gap-1 pb-1 pt-2 border-t border-white/5 opacity-50 hover:opacity-100 transition-opacity">
+                        ${anim.framesExtraidos.map(src => `<img src="${src}" class="h-10 w-auto rounded shrink-0">`).join('')}
+                    </div>
+                    
+                    <!-- NOVOS BOTÕES INDIVIDUAIS -->
+                    <div class="flex justify-end items-center gap-3 mt-1 pt-3 border-t border-white/10 w-full">
+                        <span class="text-xs text-gray-500 flex-1">Exportação individual (Código Puro):</span>
+                        <button onclick="verCodigoIndividual(${index})" class="px-4 py-2 bg-white/5 hover:bg-white/10 text-xs rounded-lg flex items-center gap-2 transition-colors"><i class="ph ph-code text-lg"></i> Ver Código</button>
+                        <button onclick="baixarHtmlIndividual(${index})" class="px-4 py-2 bg-brand-glow hover:bg-brand-glow/80 text-white text-xs rounded-lg flex items-center gap-2 transition-colors shadow-lg"><i class="ph ph-download-simple text-lg"></i> Baixar HTML</button>
+                    </div>
+                `;
+                ui.videosContainer.appendChild(card);
+            });
+        }
+
+        // Funções da UI
+        window.excluirAnimacao = (idx) => { animationsList.splice(idx, 1); if(animationsList.length === 0) { ui.uploadScreen.classList.remove('escondido'); ui.workspaceScreen.classList.add('escondido'); desativarBotoes(); } renderizarUI(); };
+        window.mudarPosicao = (idx, pos) => { animationsList[idx].position = pos; };
+        window.refazerAnimacao = async (idx) => { const v = parseInt(document.getElementById(`frame-input-${idx}`).value); if(v >= 10 && v <= 300) { animationsList[idx].framesConfig = v; await extrairFrames(idx); } };
+
+        // === NOVAS FUNÇÕES PARA O CÓDIGO INDIVIDUAL ===
+        window.compilarHTMLIndividual = (idx) => {
+            const anim = animationsList[idx];
+            const framesStr = JSON.stringify(anim.framesExtraidos);
+
+            return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animação Individual - ${anim.id}</title>
+    <style>
+        body { margin: 0; background: #000; overflow-x: hidden; color: #fff; font-family: sans-serif; }
+        /* Container de 300vh cria o espaço de rolagem */
+        .video-scroll-container { height: 300vh; position: relative; width: 100%; }
+        /* Prende o canvas no centro da tela */
+        .sticky-video { position: sticky; top: 0; width: 100%; height: 100vh; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        /* Contain garante que o vídeo não corte no celular */
+        canvas { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 10; }
+        .scroll-indicator { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); opacity: 0.5; z-index: 20; }
+    </style>
+</head>
+<body>
+    <!-- Bloco principal da animação -->
+    <div class="video-scroll-container" id="container">
+        <div class="sticky-video">
+            <canvas id="canvas-anim"></canvas>
+            <div class="scroll-indicator" id="indicator">Role para baixo ↓</div>
+        </div>
+    </div>
+
+    <script>
+        const frames = ${framesStr};
+        const canvas = document.getElementById('canvas-anim');
+        const ctx = canvas.getContext('2d');
+        const memImages = [];
+
+        // Carrega as imagens na memória para não travar
+        frames.forEach((src, idx) => {
+            const img = new Image();
+            img.src = src;
+            img.onload = () => {
+                // Desenha a primeira imagem assim que abrir
+                if(idx === 0) {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                }
+            };
+            memImages.push(img);
+        });
+
+        // Evento que escuta a rolagem do mouse/dedo
+        window.addEventListener('scroll', () => {
+            const container = document.getElementById('container');
+            const indicator = document.getElementById('indicator');
+            const rect = container.getBoundingClientRect();
+            
+            if(window.scrollY > 50 && indicator) indicator.style.display = 'none';
+
+            // Verifica se o bloco de vídeo está visível na tela
+            if (rect.top <= window.innerHeight && rect.bottom >= 0) {
+                let progresso = Math.abs(rect.top) / (rect.height - window.innerHeight);
+                if (rect.top > 0) progresso = 0;
+                if (rect.bottom < window.innerHeight) progresso = 1;
+
+                let idx = Math.floor(progresso * (memImages.length - 1));
+                if(idx < 0) idx = 0;
+                if(idx > memImages.length - 1) idx = memImages.length - 1;
+
+                const img = memImages[idx];
+                if(img && img.complete) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                }
+            }
+        });
+    <` + `/script>
+</body>
+</html>`;
+        };
+
+        window.verCodigoIndividual = (idx) => {
+            document.getElementById('texto-codigo').value = window.compilarHTMLIndividual(idx);
+            document.getElementById('modal-codigo').classList.remove('escondido');
+        };
+
+        window.baixarHtmlIndividual = (idx) => {
+            const html = window.compilarHTMLIndividual(idx);
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+            link.download = `animacao-${animationsList[idx].id}.html`;
+            link.click();
+        };
+        // ===============================================
+
+        function mostrarLoading(t) { ui.loadingTitle.innerText = t; ui.loadingBar.style.width = '0%'; ui.loadingOverlay.classList.remove('escondido'); }
+        function atualizarLoading(p, d) { ui.loadingBar.style.width = p + '%'; ui.loadingDesc.innerText = d; }
+        function esconderLoading() { ui.loadingOverlay.classList.add('escondido'); }
+        function ativarBotoes() { [btnGenerate, btnPreview, btnViewCode].forEach(b => { b.disabled = false; b.classList.remove('opacity-50', 'cursor-not-allowed'); }); statusText.innerText = `${animationsList.length} vídeo(s) na fila`; }
+        function desativarBotoes() { [btnGenerate, btnPreview, btnViewCode].forEach(b => { b.disabled = true; b.classList.add('opacity-50', 'cursor-not-allowed'); }); statusText.innerText = `Aguardando vídeo...`; }
+
+        function compilarHTML(modo) {
+            const isMockup = modo === 'mockup';
+            
+            // Textos
+            const tHeroTitle = document.getElementById('input-hero-title').value;
+            const tHeroSub = document.getElementById('input-hero-subtitle').value;
+            const tMidTitle = document.getElementById('input-mid-title').value;
+            const tMidText = document.getElementById('input-mid-text').value;
+            const tCtaTitle = document.getElementById('input-cta-title').value;
+            const tBtn1 = document.getElementById('input-cta-btn1').value;
+            const tBtn2 = document.getElementById('input-cta-btn2').value;
+
+            // Filtros de Ordem
+            const tops = animationsList.filter(a => a.position === 'top');
+            const mids = animationsList.filter(a => a.position === 'middle');
+            const bots = animationsList.filter(a => a.position === 'bottom');
+
+            // === BLOCOS HTML DO MOCKUP (SITE GIGANTE) ===
+            const htmlSemVideoTopo = `
+                <div class="secao hero relative overflow-hidden bg-gradient-to-b from-black via-[#0a0a0a] to-black min-h-[90vh] flex flex-col justify-center text-center px-4 border-b border-white/5">
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(139,92,246,0.1),transparent_50%)]"></div>
+                    <div class="z-10 relative mt-20">
+                        <h1 class="text-6xl md:text-8xl font-black mb-6 text-white drop-shadow-2xl bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-500">${tHeroTitle}</h1>
+                        <p class="text-xl md:text-3xl text-gray-400 max-w-3xl mx-auto">${tHeroSub}</p>
+                    </div>
+                    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce text-brand-glow"><i class="ph ph-caret-double-down text-3xl"></i></div>
+                </div>`;
+
+            const htmlMarquee = `
+                <div class="py-6 bg-[#030303] border-y border-white/5 overflow-hidden flex whitespace-nowrap opacity-50">
+                    <div class="marquee-anim text-xl font-bold tracking-[0.2em] text-white flex gap-12">
+                        <span>INOVAÇÃO ABSOLUTA</span><span>•</span><span>DESIGN IMERSIVO</span><span>•</span><span>PERFORMANCE</span><span>•</span><span>TECNOLOGIA</span><span>•</span><span>INOVAÇÃO ABSOLUTA</span><span>•</span><span>DESIGN IMERSIVO</span><span>•</span><span>PERFORMANCE</span>
+                    </div>
+                </div>`;
+
+            const htmlGrid = `
+                <div class="secao py-32 bg-black px-6">
+                    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div class="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-brand-glow/50 transition duration-500">
+                            <i class="ph ph-cpu text-4xl text-brand-glow mb-6"></i>
+                            <h3 class="text-2xl font-bold mb-3 text-white">Processamento Alfa</h3>
+                            <p class="text-gray-400">Capacidade absurda de processar dados sem nenhum travamento na tela.</p>
+                        </div>
+                        <div class="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-brand-glow/50 transition duration-500">
+                            <i class="ph ph-magic-wand text-4xl text-brand-glow mb-6"></i>
+                            <h3 class="text-2xl font-bold mb-3 text-white">Magia Visual</h3>
+                            <p class="text-gray-400">Sua audiência não vai conseguir parar de rolar a tela enquanto vê os vídeos.</p>
+                        </div>
+                        <div class="p-8 rounded-3xl bg-white/5 border border-white/10 hover:border-brand-glow/50 transition duration-500">
+                            <i class="ph ph-shield-check text-4xl text-brand-glow mb-6"></i>
+                            <h3 class="text-2xl font-bold mb-3 text-white">Totalmente Seguro</h3>
+                            <p class="text-gray-400">Ambiente blindado para garantir a melhor experiência sem invasões.</p>
+                        </div>
+                    </div>
+                </div>`;
+
+            let htmlImagensExtras = '';
+            if(mockupImagesList.length > 0) {
+                mockupImagesList.forEach((imgBase64, index) => {
+                    // Intercala a direção (imagem na direita, depois na esquerda) para um design fluído
+                    const direcao = index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse';
+                    htmlImagensExtras += `
+                    <div class="secao py-32 bg-[#050505] px-6 border-b border-white/5">
+                        <div class="max-w-6xl mx-auto flex flex-col ${direcao} items-center gap-16">
+                            <div class="flex-1 space-y-6">
+                                <h2 class="text-4xl md:text-6xl font-bold text-white leading-tight">Visual Impecável ${index + 1}</h2>
+                                <p class="text-xl text-gray-400">Integração perfeita entre as imagens estáticas e suas animações. Cada nova imagem cria um ecossistema visual imersivo.</p>
+                            </div>
+                            <div class="flex-1 w-full relative">
+                                <div class="absolute -inset-4 bg-brand-glow/20 blur-2xl rounded-full"></div>
+                                <img src="${imgBase64}" class="w-full relative z-10 rounded-2xl shadow-2xl border border-white/10">
+                            </div>
+                        </div>
+                    </div>`;
+                });
+            }
+
+            const htmlMidTexto = `
+                <div class="secao py-40 bg-black text-center px-6 relative overflow-hidden">
+                    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-glow/10 rounded-full blur-[120px] animate-pulse"></div>
+                    <div class="relative z-10 max-w-4xl mx-auto">
+                        <h2 class="text-5xl md:text-7xl font-bold mb-8 text-white">${tMidTitle}</h2>
+                        <p class="text-xl md:text-2xl text-gray-400 leading-relaxed">${tMidText}</p>
+                    </div>
+                </div>`;
+
+            const htmlCta = `
+                <div class="secao pt-32 pb-16 bg-gradient-to-t from-[#0a0a0a] to-black text-center px-6">
+                    <h2 class="text-6xl md:text-8xl font-black mb-12 text-white">${tCtaTitle}</h2>
+                    <div class="flex flex-col sm:flex-row gap-6 justify-center max-w-xl mx-auto mb-32">
+                        <button class="flex-1 py-5 bg-white text-black font-bold rounded-full text-lg hover:scale-105 transition-transform shadow-[0_0_30px_rgba(255,255,255,0.2)]">${tBtn1}</button>
+                        <button class="flex-1 py-5 border-2 border-white/20 text-white font-bold rounded-full text-lg hover:bg-white/5 transition-colors">${tBtn2}</button>
+                    </div>
+                    <footer class="border-t border-white/10 pt-16 flex flex-col md:flex-row justify-between items-center max-w-6xl mx-auto text-sm text-gray-500">
+                        <p>© 2026 ScrollVideo Corp. Todos os direitos reservados.</p>
+                        <div class="flex gap-6 mt-4 md:mt-0"><a href="#">Privacidade</a><a href="#">Termos</a><a href="#">Contato</a></div>
+                    </footer>
+                </div>`;
+
+            // === FUNÇÃO GERADORA DE CONTAINER DE VÍDEO ===
+            function criarBlocoVideo(v, isHeroOverlay = false) {
+                const altura = isMockup ? '500vh' : '300vh';
+                
+                // Se for o primeiro vídeo do topo E estiver no simulador, joga o texto do Hero por cima dele!
+                const overlayHTML = (isHeroOverlay && isMockup) ? `
+                    <div class="hero-overlay-text absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none px-4 text-center transition-opacity duration-300">
+                        <h1 class="text-6xl md:text-8xl font-black mb-6 text-white drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)] bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-400">${tHeroTitle}</h1>
+                        <p class="text-xl md:text-3xl text-gray-300 drop-shadow-lg max-w-3xl">${tHeroSub}</p>
+                        <div class="absolute bottom-12 animate-bounce text-brand-glow opacity-80"><i class="ph ph-caret-double-down text-4xl"></i></div>
+                    </div>` : '';
+
+                return `
+        <!-- ANIMAÇÃO: Vídeo ${v.id} -->
+        <div class="video-scroll-container relative w-full" data-vid="${v.id}" style="height: ${altura};">
+            <div class="sticky-video sticky top-0 w-full h-screen bg-black overflow-hidden flex items-center justify-center">
+                <canvas id="canvas-anim-${v.id}" class="w-full h-full object-contain relative z-10"></canvas>
+                ${overlayHTML}
+            </div>
+        </div>`;
+            }
+
+            // === MONTAGEM DO HTML FINAL ===
+            let estrututa = '';
+
+            if (isMockup) {
+                if (tops.length > 0) {
+                    tops.forEach((v, index) => estrututa += criarBlocoVideo(v, index === 0)); // Apenas o primeiro ganha o texto
+                } else {
+                    estrututa += htmlSemVideoTopo;
+                }
+                
+                estrututa += htmlMarquee;
+                estrututa += htmlGrid;
+                estrututa += htmlImagensExtras; // <-- INSERE A GALERIA DE IMAGENS AQUI
+                
+                mids.forEach(v => estrututa += criarBlocoVideo(v));
+                estrututa += htmlMidTexto;
+                bots.forEach(v => estrututa += criarBlocoVideo(v));
+                estrututa += htmlCta;
+            } else {
+                // Código Puro: Só os vídeos sequenciais
+                animationsList.forEach(v => estrututa += criarBlocoVideo(v));
+            }
+
+            // === GERADOR DO JAVASCRIPT FINAL ===
+            let jsArrays = '';
+            animationsList.forEach(v => {
+                jsArrays += `const frames_${v.id} = ${JSON.stringify(v.framesExtraidos)};\n`;
+            });
+
+            const cssExtra = isMockup ? `
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .secao { min-height: 50vh; }
+        @keyframes scrollMarquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .marquee-anim { animation: scrollMarquee 20s linear infinite; width: max-content; }
+            ` : '';
+
+            const tailwindTags = isMockup ? `
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <script src="https://unpkg.com/@phosphor-icons/web"><\/script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { glow: '#8b5cf6' } } } } }
+    <\/script>
+            ` : '';
+
+            return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animação Web</title>
+    ${tailwindTags}
+    <style>
+        body { margin: 0; background: #000; overflow-x: hidden; color: #fff; }
+        ${cssExtra}
+    </style>
+</head>
+<body>
+    ${estrututa}
+
+    <script>
+        // Imagens Injetadas
+        ${jsArrays}
+        
+        const configVideos = {
+            ${animationsList.map(v => `${v.id}: frames_${v.id}`).join(',\n            ')}
+        };
+
+        const memImages = {};
+
+        // Pré-carrega
+        Object.keys(configVideos).forEach(vid => {
+            memImages[vid] = [];
+            configVideos[vid].forEach((src, idx) => {
+                const img = new Image();
+                img.src = src;
+                img.onload = () => {
+                    if(idx === 0) {
+                        const c = document.getElementById('canvas-anim-' + vid);
+                        if(c) { c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); }
+                    }
+                };
+                memImages[vid].push(img);
+            });
+        });
+
+        // Motor de Scroll Universal
+        window.addEventListener('scroll', () => {
+            document.querySelectorAll('.video-scroll-container').forEach(container => {
+                const rect = container.getBoundingClientRect();
+                const vid = container.getAttribute('data-vid');
+                const canvas = document.getElementById('canvas-anim-' + vid);
+                
+                // --- NOVO: EFEITO DE SUMIR O TEXTO DO TOPO ---
+                const overlay = container.querySelector('.hero-overlay-text');
+                if (overlay) {
+                    // Quando o usuário rola o equivalente a metade da tela (0.5), o texto some totalmente.
+                    let opacidade = 1 - (Math.abs(rect.top) / (window.innerHeight * 0.6));
+                    if (rect.top > 0) opacidade = 1;
+                    if (opacidade < 0) opacidade = 0;
+                    overlay.style.opacity = opacidade;
+                }
+                
+                if(!canvas || !memImages[vid]) return;
+
+                if (rect.top <= window.innerHeight && rect.bottom >= 0) {
+                    let progresso = Math.abs(rect.top) / (rect.height - window.innerHeight);
+                    if (rect.top > 0) progresso = 0;
+                    if (rect.bottom < window.innerHeight) progresso = 1;
+
+                    const frames = memImages[vid];
+                    let idx = Math.floor(progresso * (frames.length - 1));
+                    if(idx < 0) idx = 0;
+                    if(idx > frames.length - 1) idx = frames.length - 1;
+
+                    const img = frames[idx];
+                    if(img && img.complete) {
+                        const ctx = canvas.getContext('2d');
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0);
+                    }
+                }
+            });
+        });
+    <\/script>
+</body>
+</html>`;
+        }
+
+        btnPreview.addEventListener('click', () => {
+            const html = compilarHTML('mockup');
+            const blob = new Blob([html], { type: 'text/html' });
+            window.open(URL.createObjectURL(blob), '_blank');
+        });
+
+        btnGenerate.addEventListener('click', () => {
+            const html = compilarHTML('puro');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+            link.download = 'scroll-video-animacao.html';
+            link.click();
+        });
+
+        btnViewCode.addEventListener('click', () => {
+            document.getElementById('texto-codigo').value = compilarHTML('puro');
+            document.getElementById('modal-codigo').classList.remove('escondido');
+        });
+        document.getElementById('btn-fechar-codigo').addEventListener('click', () => document.getElementById('modal-codigo').classList.add('escondido'));
+        
+        document.getElementById('btn-copiar-codigo').addEventListener('click', () => {
+            document.getElementById('texto-codigo').select();
+            document.execCommand('copy');
+            const btn = document.getElementById('btn-copiar-codigo');
+            btn.innerText = "Copiado!";
+            setTimeout(() => btn.innerText = "Copiar Código", 2000);
+        });
+
+    </script>
+</body>
+</html>
