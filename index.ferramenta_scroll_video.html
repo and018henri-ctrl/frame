@@ -7,7 +7,7 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- NOVA BIBLIOTECA: JSZip para gerar arquivos zip no navegador -->
@@ -275,6 +275,7 @@
                 type: 'frames', // Identifica que isso não veio de um vídeo
                 url: null,
                 framesConfig: framesBase64.length,
+                scrollDuration: 3.5, // Alterado: Duração da rolagem padrão para 3.5
                 position: animationsList.length === 0 ? 'top' : 'middle',
                 framesExtraidos: framesBase64
             });
@@ -311,6 +312,7 @@
                 type: 'video', // Identifica que veio de vídeo (pode refazer a extração)
                 url: videoURL,
                 framesConfig: 60,
+                scrollDuration: 3.5, // Alterado: Duração da rolagem padrão para 3.5
                 position: animationsList.length === 0 ? 'top' : 'middle',
                 framesExtraidos: []
             });
@@ -360,10 +362,10 @@
                     <div class="flex flex-col md:flex-row items-start md:items-center gap-4">
                         <img src="${thumb}" class="w-full md:w-32 h-20 object-cover rounded-lg bg-black border border-white/10 shrink-0">
                         
-                        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-4"> <!-- Alterado para sm:grid-cols-3 para acomodar a duração da rolagem -->
                             <div class="flex flex-col gap-1">
                                 <label class="text-xs text-gray-400">Posição no Site:</label>
-                                <select onchange="mudarPosicao(${index}, this.value)" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-white outline-none w-full max-w-[200px]">
+                                <select onchange="window.mudarPosicao(${index}, this.value)" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-white outline-none w-full max-w-[200px]">
                                     <option value="top" ${anim.position === 'top' ? 'selected' : ''}>No Topo (Hero)</option>
                                     <option value="middle" ${anim.position === 'middle' ? 'selected' : ''}>No Meio do Site</option>
                                     <option value="bottom" ${anim.position === 'bottom' ? 'selected' : ''}>No Fim do Site</option>
@@ -373,14 +375,19 @@
                                 <label class="text-xs text-gray-400">Total de Frames:</label>
                                 ${anim.type === 'video' ? `
                                 <div class="flex gap-2">
-                                    <input type="number" id="frame-input-${index}" value="${anim.framesConfig}" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-center w-20">
-                                    <button onclick="window.acionarRefazer(${index})" class="bg-white/10 hover:bg-white/20 px-3 py-1 rounded text-xs transition-colors">Refazer Este</button>
+                                    <input type="number" id="frame-input-${index}" value="${anim.framesConfig}" min="10" max="300" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-center w-20">
+                                    <button onclick="window.refazerAnimacao(${index})" class="bg-white/10 hover:bg-white/20 px-3 py-1 rounded text-xs transition-colors">Refazer Este</button>
                                 </div>
                                 ` : `
                                 <div class="flex items-center h-full px-2">
                                     <span class="text-sm font-bold text-brand-accent">${anim.framesExtraidos.length} Imagens (Fixo)</span>
                                 </div>
                                 `}
+                                <p class="text-xs text-gray-500 mt-1">Para fluidez com Duração 3.5x, 300 frames são ideais.</p>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label class="text-xs text-gray-400">Duração da Rolagem (x):</label>
+                                <input type="number" id="scroll-duration-input-${index}" value="${anim.scrollDuration}" min="0.5" max="10" step="0.1" onchange="window.mudarDuracaoRolagem(${index}, parseFloat(this.value))" class="bg-dark-900 border border-white/10 rounded p-2 text-sm text-center w-20">
                             </div>
                         </div>
                     </div>
@@ -404,6 +411,16 @@
         window.excluirAnimacao = (idx) => { animationsList.splice(idx, 1); if(animationsList.length === 0) { ui.uploadScreen.classList.remove('escondido'); ui.workspaceScreen.classList.add('escondido'); desativarBotoes(); } renderizarUI(); };
         window.mudarPosicao = (idx, pos) => { animationsList[idx].position = pos; };
         window.refazerAnimacao = async (idx) => { const v = parseInt(document.getElementById(`frame-input-${idx}`).value); if(v >= 10 && v <= 300) { animationsList[idx].framesConfig = v; await extrairFrames(idx); } };
+        // NOVA FUNÇÃO: Mudar a duração da rolagem
+        window.mudarDuracaoRolagem = (idx, duration) => {
+            if (duration >= 0.5 && duration <= 10) { // Validação básica
+                animationsList[idx].scrollDuration = duration;
+                renderizarUI(); // Re-renderiza para atualizar a UI e a pré-visualização
+            } else {
+                alert("A duração da rolagem deve estar entre 0.5 e 10.");
+                document.getElementById(`scroll-duration-input-${idx}`).value = animationsList[idx].scrollDuration;
+            }
+        };
 
         // === NOVAS FUNÇÕES PARA O CÓDIGO INDIVIDUAL ===
         window.compilarHTMLIndividual = (idx) => {
@@ -418,8 +435,8 @@
     <title>Animação Individual - ${anim.id}</title>
     <style>
         body { margin: 0; background: #000; overflow-x: hidden; color: #fff; font-family: sans-serif; }
-        /* Container de 300vh cria o espaço de rolagem */
-        .video-scroll-container { height: 300vh; position: relative; width: 100%; }
+        /* Container de rolagem, altura dinâmica baseada na duração configurada */
+        .video-scroll-container { height: ${300 * anim.scrollDuration}vh; position: relative; width: 100%; }
         /* Prende o canvas no centro da tela */
         .sticky-video { position: sticky; top: 0; width: 100%; height: 100vh; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
         /* Contain garante que o vídeo não corte no celular */
@@ -438,51 +455,54 @@
 
     <script>
         const frames = ${framesStr};
-        const canvas = document.getElementById('canvas-anim');
-        const ctx = canvas.getContext('2d');
-        const memImages = [];
+        const totalFrames = ${anim.framesConfig}; // Quantidade de frames definida pelo usuário
+            const canvas = document.getElementById('canvas-anim');
+            const ctx = canvas.getContext('2d');
+            const memImages = [];
+            // A velocidade da animação agora é 1:1 com a rolagem, removendo o multiplicador 'animationSpeed'.
 
-        // Carrega as imagens na memória para não travar
-        frames.forEach((src, idx) => {
-            const img = new Image();
-            img.src = src;
-            img.onload = () => {
-                // Desenha a primeira imagem assim que abrir
-                if(idx === 0) {
-                    canvas.width = img.width;
-                    canvas.height = img.height;
-                    ctx.drawImage(img, 0, 0);
+            // Carrega as imagens na memória para não travar
+            frames.forEach((src, idx) => {
+                const img = new Image();
+                img.src = src;
+                img.onload = () => {
+                    // Desenha a primeira imagem assim que abrir
+                    if(idx === 0) {
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        ctx.drawImage(img, 0, 0);
+                    }
+                };
+                memImages.push(img);
+            });
+
+            // Evento que escuta a rolagem do mouse/dedo
+            window.addEventListener('scroll', () => {
+                const container = document.getElementById('container');
+                const indicator = document.getElementById('indicator');
+                const rect = container.getBoundingClientRect();
+                
+                if(window.scrollY > 50 && indicator) indicator.style.display = 'none';
+
+                // Verifica se o bloco de vídeo está visível na tela
+                if (rect.top <= window.innerHeight && rect.bottom >= 0) {
+                    // O progresso agora é diretamente proporcional à rolagem, sem multiplicador de velocidade.
+                    let progresso = Math.abs(rect.top) / (rect.height - window.innerHeight);
+                    if (rect.top > 0) progresso = 0;
+                    if (rect.bottom < window.innerHeight) progresso = 1;
+
+                    let idx = Math.floor(progresso * (memImages.length - 1));
+                    if(idx < 0) idx = 0;
+                    if(idx > memImages.length - 1) idx = memImages.length - 1;
+
+                    const img = memImages[idx];
+                    if(img && img.complete) {
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0);
+                    }
                 }
-            };
-            memImages.push(img);
-        });
-
-        // Evento que escuta a rolagem do mouse/dedo
-        window.addEventListener('scroll', () => {
-            const container = document.getElementById('container');
-            const indicator = document.getElementById('indicator');
-            const rect = container.getBoundingClientRect();
-            
-            if(window.scrollY > 50 && indicator) indicator.style.display = 'none';
-
-            // Verifica se o bloco de vídeo está visível na tela
-            if (rect.top <= window.innerHeight && rect.bottom >= 0) {
-                let progresso = Math.abs(rect.top) / (rect.height - window.innerHeight);
-                if (rect.top > 0) progresso = 0;
-                if (rect.bottom < window.innerHeight) progresso = 1;
-
-                let idx = Math.floor(progresso * (memImages.length - 1));
-                if(idx < 0) idx = 0;
-                if(idx > memImages.length - 1) idx = memImages.length - 1;
-
-                const img = memImages[idx];
-                if(img && img.complete) {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(img, 0, 0);
-                }
-            }
-        });
-    <` + `/script>
+            });
+        <` + `/script>
 </body>
 </html>`;
         };
@@ -643,7 +663,8 @@
 
             // === FUNÇÃO GERADORA DE CONTAINER DE VÍDEO ===
             function criarBlocoVideo(v, isHeroOverlay = false) {
-                const altura = isMockup ? '500vh' : '300vh';
+                const baseHeight = isMockup ? 500 : 300; // Altura base em vh
+                const altura = `${baseHeight * v.scrollDuration}vh`; // Aplica o multiplicador de duração
                 
                 // Se for o primeiro vídeo do topo E estiver no simulador, joga o texto do Hero por cima dele!
                 const overlayHTML = (isHeroOverlay && isMockup) ? `
